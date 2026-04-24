@@ -75,14 +75,13 @@ Estas versiones permiten instalar extensiones sin firmar por defecto:
 
 ### Opciones Disponibles
 
-| Opción                       | Descripción                                      |
-| ---------------------------- | ------------------------------------------------ |
-| 🗺️ **Abrir en Google Maps** | Abre las coordenadas directamente en Google Maps |
-| 🌍 **Abrir en Google Earth** | Abre las coordenadas en Google Earth             |
-| 📋 **Copiar Lat**            | Copia solo la latitud al portapapeles            |
-| 📋 **Copiar Lng**            | Copia solo la longitud al portapapeles           |
-| 📋 **Copiar Geo**            | Copia "lat,lng" al portapapeles                  |
+| Opción                        | Descripción                                      |
+| ----------------------------- | ------------------------------------------------ |
+| 🗺️ **Abrir en Google Maps**  | Abre las coordenadas directamente en Google Maps |
+| 📋 **Copiar coordenadas**    | Copia "lat,lng" al portapapeles                  |
 | 📋 **Copiar UTM**            | Copia las coordenadas UTM al portapapeles        |
+
+**Nota:** El botón "Copiar UTM" solo aparece cuando la extensión está en modo de conversión automática (detecta coordenadas UTM).
 
 ### Funcionamiento Automático
 
