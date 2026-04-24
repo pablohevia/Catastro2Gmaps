@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catastro → Google Maps</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="header">
+    <h1>📍 Catastro → Google Maps</h1>
+    <p>Convierte coordenadas del Catastro español</p>
+  </div>
+  
+  <div class="content">
+    <div class="coords-card">
+      <div class="label">Coordenadas actuales</div>
+      <div class="value" id="coords-display">— Esperando posición —</div>
+      <div class="modo" id="coords-modo"></div>
+    </div>
+    
+    <div class="buttons">
+      <button class="btn btn-primary" id="abrir-maps">
+        🗺️ Abrir en Google Maps
+      </button>
+      <button class="btn btn-secondary" id="copiar-geo">
+        📋 Copiar coordenadas
+      </button>
+      <button class="btn btn-secondary" id="copiar-utm" style="display: none;">
+        📋 Copiar UTM
+      </button>
+    </div>
+    
+    <div class="status" id="status"></div>
+  </div>
+  
+  <div class="footer">
+    v2.0 • Catastro a Google Maps
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Catastro a Google Maps",
+  "version": "2.2.2",
+  "description": "Convierte coordenadas del Catastro español a Google Maps. Click derecho → menu con opciones",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "catastro2gmaps@pablo.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.svg",
+      "48": "icon.svg"
+    }
+  },
+  "icons": {
+    "16": "icon.svg",
+    "48": "icon.svg",
+    "128": "icon.svg"
+  },
+  "permissions": [
+    "activeTab",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "*://www1.sedecatastro.gob.es/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://www1.sedecatastro.gob.es/Cartografia/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  }
+}
