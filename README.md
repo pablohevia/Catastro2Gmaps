@@ -46,7 +46,7 @@ Extensión para Firefox que convierte coordenadas del Catastro español a Google
 | Opción                       | Descripción                            |
 | ---------------------------- | -------------------------------------- |
 | 🗺️ **Abrir en Google Maps** | Abre la posición exacta en Google Maps |
-| 📋 **Copiar coordenadas**    | Copia "lat,lng" al portapapeles        |
+| 📋 **Copiar coordenadas**    | Copia "lat,lon" al portapapeles        |
 | 📋 **Copiar UTM**            | Copia coordenadas UTM al portapapeles  |
 
 ### ¿Cómo funciona?
