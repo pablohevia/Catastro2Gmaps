@@ -9,7 +9,7 @@ Extensión para Firefox que convierte coordenadas del Catastro español a Google
 - ✅ **API del Catastro integrada**: Obtiene el huso UTM real desde la API oficial
 - ✅ **Posición exacta**: Usa el punto del clic para Google Maps
 - ✅ **Detección precisa de huso**: Consulta parcela cercana para determinar el SRS
-- ✅ **Conversión automática**: UTM → Lat/Lng con el huso correcto
+- ✅ **Conversión automática**: UTM → Lat/Lon con el huso correcto
 - ✅ **Menú contextual**: Opciones rápidas (clic derecho)
 - ✅ **Fallback inteligente**: Si la API falla, usa detección local
 
