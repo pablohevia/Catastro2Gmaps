@@ -71,23 +71,36 @@ function getCoordenadas() {
   return { valor1: val1, valor2: val2, textoOriginal: texto };
 }
 
+let ultimoHusoDetectado = '30N';
+
 function detectarZonaUTM(x, y) {
-  const el = document.getElementById('mouse-positionGPS');
-  if (el) {
-    const textoOriginal = el.textContent.trim();
-    const matchHuso = textoOriginal.match(/Huso:\s*(\d+)/i);
-    if (matchHuso) {
-      return matchHuso[1] + 'N';
+  const fuentes = [
+    document.getElementById('DescSistCoordena'),
+    document.getElementById('mouse-positionGPS'),
+  ];
+
+  for (const el of fuentes) {
+    if (!el) continue;
+    const texto = el.textContent.replace(/\s/g, ' ').trim();
+    const match = texto.match(/Huso\s*:?\s*(\d+)/i);
+    if (match) {
+      ultimoHusoDetectado = match[1] + 'N';
+      return ultimoHusoDetectado;
     }
   }
 
-  if (x < 500000) {
-    return '29N';
-  } else if (x < 600000) {
-    return '30N';
-  } else {
-    return '31N';
-  }
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const del = params.get('del');
+    if (del) {
+      const d = parseInt(del, 10);
+      if ([15, 27, 32, 36].includes(d)) return '29N';
+      if ([7, 8, 17, 25, 43].includes(d)) return '31N';
+      if ([35, 38].includes(d)) return '28N';
+    }
+  } catch (e) {}
+
+  return ultimoHusoDetectado;
 }
 
 function utmToLatLngSimplificado(x, y, zona) {

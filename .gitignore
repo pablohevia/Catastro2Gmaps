@@ -1,0 +1,27 @@
+# Archivos innecesarios para el repositorio
+
+# Versiones antiguas de XPI
+*.xpi
+
+# Script Python ya no necesario
+rc_to_gmaps.py
+
+# Archivos temporales
+temp_content.txt
+src/content.js.old
+src/content.js.new
+src/test_conversion.js
+src/icon.png
+
+# Caché de Python
+__pycache__/
+
+# Archivos de desarrollo/local
+.playwright-mcp/
+.qwen/
+
+# Carpeta trash (para revisión manual)
+# trash/  <- Comentado para que Git la ignore, descomenta si quieres incluirla
+
+# Documentación (no se sube a GitHub)
+docs/

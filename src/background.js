@@ -48,6 +48,47 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
+// ============================================
+// FUNCIONES PARA API DEL CATASTRO
+// ============================================
+
+/**
+ * Obtiene el huso UTM de la parcela más cercana usando la API del Catastro
+ * Solo se usa para determinar el huso, NO para el centroide
+ */
+function getHusoFromNearestParcel(x, y) {
+  const baseUrl = 'http://ovc.catastro.meh.es/OVCServWeb/OVCWcfCallejero';
+  const endpoint = '/COVCCoordenadas.svc/json/Consulta_RCCOOR_Distancia';
+  const url = `${baseUrl}${endpoint}?CoorX=${x}&CoorY=${y}&SRS=EPSG:25830&Distancia=100`;
+  
+  return fetch(url)
+    .then(r => r.json())
+    .then(data => {
+      const resultado = data.Consulta_RCCOOR_DistanciaResult;
+      if (!resultado?.coordenadas?.coord?.length) {
+        throw new Error('No se encontró parcela cercana');
+      }
+      
+      // El SRS de la respuesta nos da el huso
+      const srs = resultado.coordenadas.coord[0]?.geo?.srs;
+      if (!srs) throw new Error('No se pudo determinar el huso');
+      
+      return srs; // Ej: "EPSG:25830"
+    });
+}
+
+/**
+ * Extrae el número de huso del SRS (ej: "EPSG:25830" → "30N")
+ */
+function extractHusoFromSRS(srs) {
+  const match = srs.match(/EPSG:258(\d+)/);
+  if (match) {
+    const husoNum = parseInt(match[1]);
+    return husoNum + 'N'; // Ej: "30N"
+  }
+  return '30N'; // Default
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'getCoordenadas') {
     // Forward al content script
@@ -59,6 +100,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
     });
     return true; // async response
+  }
+  
+  // Obtener huso de parcela cercana vía API del Catastro
+  if (message.action === 'getHusoFromNearestParcel') {
+    getHusoFromNearestParcel(message.x, message.y)
+      .then(srs => {
+        const huso = extractHusoFromSRS(srs);
+        sendResponse({ huso: huso, srs: srs });
+      })
+      .catch(err => {
+        console.error('[Catastro2Gmaps] Error obteniendo huso:', err);
+        sendResponse({ huso: null, error: err.message });
+      });
+    return true; // Async response
   }
 });
 

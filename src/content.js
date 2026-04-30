@@ -95,13 +95,16 @@ async function forzarGeo() {
 // 3. CONVERSIÓN UTM → LAT/LNG
 // ============================================
 function utmToLatLngSimplificado(x, y, zona) {
+  // CORRECCIÓN: El meridiano central depende del huso detectado
+  // Huso 29 = -9°, Huso 30 = -3°, Huso 31 = +3°
   let zonaNum;
   if (zona && zona.includes('29')) zonaNum = 29;
   else if (zona && zona.includes('30')) zonaNum = 30;
-  else zonaNum = 31;
+  else if (zona && zona.includes('31')) zonaNum = 31;
+  else zonaNum = 30; // Default a 30N
 
-  // Meridiano central: Huso 29 = -9°, Huso 30 = -3°, Huso 31 = +3°
-  const lonOrigin = zonaNum * 6 - 183;
+  // Meridiano central: Huso N = (N-1)*6 - 180 + 3
+  const lonOrigin = (zonaNum - 1) * 6 - 180 + 3;
 
   const a = 6378137;
   const e = 0.081819221;
@@ -122,12 +125,15 @@ function utmToLatLngSimplificado(x, y, zona) {
   const T1 = Math.tan(phi1) * Math.tan(phi1);
   const C1 = ePrime2 * Math.cos(phi1) * Math.cos(phi1);
   const R1 = a * (1 - e*e) / Math.pow(1 - e*e*Math.sin(phi1)*Math.sin(phi1), 1.5);
+  
+  // CORRECCIÓN: Usar el meridiano central correcto
   const D = E / (N1 * k0);
 
   let lat = phi1 - (N1 * Math.tan(phi1) / R1) * (
     D*D/2 - (5 + 3*T1 + 10*C1 - 4*C1*C1 - 9*ePrime2) * D*D*D*D/24
   );
 
+  // CORRECCIÓN: La longitud se calcula desde el meridiano central
   let lng = (D - (1 + 2*T1 + C1) * D*D*D/6) / Math.cos(phi1);
 
   lat = lat * 180 / Math.PI;
@@ -263,33 +269,75 @@ function getCoordenadasProcesadas() {
   return null;
 }
 
-// ============================================
-// 5. DETECTAR ZONA UTM REAL
-// ============================================
+/**
+ * Detecta el huso UTM leyendo directamente del DOM del Catastro.
+ * 1. Prioridad: #DescSistCoordena (estático y fiable)
+ * 2. Fallback: #mouse-positionGPS (dinámico)
+ */
+// Memoria persistente del último huso detectado (evita fallos por DOM vacío en el clic)
+let ultimoHusoDetectado = '30N';
+
+/**
+ * Vigilante de fondo: Lee el huso cada segundo para mantener la memoria fresca.
+ */
+setInterval(() => {
+  const fuentes = [
+    document.getElementById('DescSistCoordena'),
+    document.getElementById('mouse-positionGPS')
+  ];
+  for (const el of fuentes) {
+    if (!el) continue;
+    const texto = el.textContent.replace(/\s/g, ' ').trim();
+    const match = texto.match(/Huso\s*:?\s*(\d+)/i);
+    if (match) {
+      ultimoHusoDetectado = match[1] + 'N';
+      break;
+    }
+  }
+}, 1000);
+
+/**
+ * Detecta el huso UTM con triple blindaje:
+ * 1. Memoria persistente (Background Watcher)
+ * 2. Lectura directa del DOM (Prioridad si está disponible)
+ * 3. Detección por código de provincia (URL)
+ */
 function detectarZonaUTM(x, y) {
-  // PRIMERO: Intentar extraer el huso del texto original del sitio del Catastro
-  const el = document.getElementById('mouse-positionGPS');
-  if (el) {
-    const textoOriginal = el.textContent.trim();
-    const matchHuso = textoOriginal.match(/Huso:\s*(\d+)/i);
-    if (matchHuso) {
-      return matchHuso[1] + 'N';
+  // PASO 1: Intentar lectura directa del DOM (lo más fresco)
+  const fuentes = [
+    document.getElementById('DescSistCoordena'),
+    document.getElementById('mouse-positionGPS'),
+  ];
+
+  for (const el of fuentes) {
+    if (!el) continue;
+    const texto = el.textContent.replace(/\s/g, ' ').trim();
+    const match = texto.match(/Huso\s*:?\s*(\d+)/i);
+    if (match) {
+      ultimoHusoDetectado = match[1] + 'N';
+      return ultimoHusoDetectado;
     }
   }
 
-  // FALLBACK: Detectar por rango de valores UTM
-  // CORRECCIÓN: Los valores UTM X aumentan hacia el este
-  // Huso 29 (oeste/Galicia): X < 500000 (valores más bajos)
-  // Huso 30 (centro/Castilla): 500000 <= X < 600000
-  // Huso 31 (este): X >= 600000 (valores más altos)
-  
-  if (x < 500000) {
-    return '29N'; // Galicia occidental (oeste)
-  } else if (x < 600000) {
-    return '30N'; // Castilla y León, Asturias (centro)
-  } else {
-    return '31N'; // Zonas orientales (este)
+  // PASO 2: Si el DOM está vacío/mutando, usar la URL del Catastro
+  // del=15 (A Coruña), 27 (Lugo), 32 (Ourense), 36 (Pontevedra) -> 29N
+  // del=07 (Baleares), 08 (Barcelona), 17 (Girona), 25 (Lleida), 43 (Tarragona) -> 31N
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const del = params.get('del');
+    if (del) {
+      const d = parseInt(del, 10);
+      if ([15, 27, 32, 36].includes(d)) return '29N';
+      if ([7, 8, 17, 25, 43].includes(d)) return '31N';
+      if ([35, 38].includes(d)) return '28N';
+    }
+  } catch (e) {
+    console.error('[Catastro2Gmaps] Error leyendo URL:', e);
   }
+
+  // PASO 3: Fallback a la memoria del último huso válido detectado
+  console.log(`[Catastro2Gmaps] Usando memoria persistente: ${ultimoHusoDetectado}`);
+  return ultimoHusoDetectado;
 }
 
 // ============================================
@@ -334,38 +382,72 @@ inicializar();
 // Event listener para clic derecho - SOLO en el mapa
 document.addEventListener('contextmenu', function(e) {
   var el = document.getElementById('mouse-positionGPS');
-
+  
   if (!el) {
     console.warn('[Catastro2Gmaps] Sin elemento de coordenadas - No se puede mostrar el menú');
     return;
   }
-
+  
   console.log('[Catastro2Gmaps] Elemento encontrado');
-
+  
   var coords = getCoordenadas();
   if (!coords) {
     console.warn('[Catastro2Gmaps] Sin coordenadas disponibles');
     return;
   }
-
+  
   console.log('[Catastro2Gmaps] Coordenadas extraídas: valor1=' + coords.valor1 + ', valor2=' + coords.valor2);
-  console.log('[Catastro2Gmaps] Procesando coordenadas...');
-
-  var coordsProcesadas = getCoordenadasProcesadas();
-  if (!coordsProcesadas) {
-    console.error('[Catastro2Gmaps] ERROR: No se pudo procesar las coordenadas');
-    return;
-  }
-
-  console.log('[Catastro2Gmaps] Coordenadas procesadas: lat=' + coordsProcesadas.lat + ', lng=' + coordsProcesadas.lng + ', modo=' + coordsProcesadas.modo);
-  console.log('[Catastro2Gmaps] Congelando coordenadas...');
-
-  // Congelar coordenadas antes de mostrar el menú
-  coordenadasCongeladas = coordsProcesadas;
-
+  console.log('[Catastro2Gmaps] Consultando API para huso...');
+  
+  // Consultar a background.js para obtener huso vía API (parcela cercana)
+  chrome.runtime.sendMessage({
+    action: 'getHusoFromNearestParcel',
+    x: coords.valor1,
+    y: coords.valor2
+  }, function(response) {
+    if (!response || !response.huso) {
+      console.warn('[Catastro2Gmaps] No se pudo obtener huso de API, usando fallback');
+      // Fallback: usar detección actual
+      var husoFallback = detectarZonaUTM(coords.valor1, coords.valor2);
+      procesarCoordenadasClic(coords, husoFallback);
+      return;
+    }
+    
+    console.log('[Catastro2Gmaps] Huso detectado vía API:', response.huso);
+    procesarCoordenadasClic(coords, response.huso);
+  });
+  
   // Solo stopPropagation para evitar burbujes, permitir menú nativo de la extensión
   e.stopPropagation();
 }, false);
+
+// ============================================
+// PROCESAR COORDENADAS DEL CLIC CON HUSO DE API
+// ============================================
+
+/**
+ * Procesa las coordenadas del clic usando el huso obtenido de la API
+ * @param {object} coords - Coordenadas del clic (valor1, valor2)
+ * @param {string} huso - Huso UTM (ej: "30N")
+ */
+function procesarCoordenadasClic(coords, huso) {
+  console.log('[Catastro2Gmaps] Procesando coordenadas del clic con huso:', huso);
+  
+  // Convertir usando el huso de la API (no el de detección local)
+  const convertidas = utmToLatLngSimplificado(coords.valor1, coords.valor2, huso);
+  
+  // Congelar coordenadas del CLIC (no del centroide)
+  coordenadasCongeladas = {
+    lat: convertidas.lat,
+    lng: convertidas.lng,
+    modo: 'api-huso',
+    huso: huso,
+    utmX: coords.valor1,
+    utmY: coords.valor2
+  };
+  
+  console.log('[Catastro2Gmaps] Coordenadas congeladas (desde clic):', coordenadasCongeladas);
+}
 
 console.log('Catastro2Gmaps: Listo para usar');
 

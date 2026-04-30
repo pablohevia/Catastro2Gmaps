@@ -1,0 +1,126 @@
+// ============================================
+// 5. DETECTAR ZONA UTM REAL
+// ============================================
+
+/**
+ * Convierte coordenadas UTM a longitud geográfica para determinar el huso correcto.
+ * 
+ * ESTRATEGIA CORRECTA:
+ *   1. Extraer huso del texto del Catastro (si está disponible) ← más fiable
+ *   2. Calcular longitud desde (X,Y) usando proyección inversa UTM
+ *   3. Ver en qué huso cae esa longitud
+ *
+ * Husos en España peninsular:
+ *   Huso 29 → longitudes entre -12° y -6° (Galicia, oeste de Extremadura)
+ *   Huso 30 → longitudes entre -6° y 0° (la mayor parte de España)
+ *   Huso 31 → longitudes entre 0° y +6° (Cataluña, Baleares orientales)
+ */
+function detectarZonaUTM(x, y) {
+  // ── 1. Leer el huso directamente del HTML del Catastro ──────────────────
+  const el = document.getElementById('mouse-positionGPS');
+  if (el) {
+    const textoOriginal = el.textContent.trim();
+    const matchHuso = textoOriginal.match(/Huso[:\s]+(\d+)/i);
+    if (matchHuso) {
+      const husoTexto = parseInt(matchHuso[1], 10);
+      if (husoTexto >= 28 && husoTexto <= 32) {
+        console.log(`[Catastro2Gmaps] Huso extraído del texto: ${husoTexto}N`);
+        return husoTexto + 'N';
+      }
+    }
+  }
+
+  // ── 2. Proyección inversa UTM: de (X,Y) → longitud → huso ─────────────
+  //   El Easting (X) depende de la latitud, NO de la longitud.
+  //   Solución: primero obtener latitud desde Y, luego calcular longitud desde X.
+  
+  const a = 6378137;
+  const e = 0.081819221;
+  const ePrime2 = e*e / (1-e*e);
+  const k0 = 0.9996;
+
+  // PASO 1: Calcular latitud desde Y (Northing) usando meridiano central (D=0)
+  const M0 = y / k0;
+  const mu0 = M0 / (a * (1 - e*e/4 - 3*e*e*e*e/64));
+  const e1_base = (1 - Math.sqrt(1 - e*e)) / (1 + Math.sqrt(1 - e*e));
+  let phi1 = mu0 + (3*e1_base/2 - 27*e1_base*e1_base*e1_base/32) * Math.sin(2*mu0)
+    + (21*e1_base*e1_base/16 - 55*e1_base*e1_base*e1_base*e1_base/32) * Math.sin(4*mu0);
+
+  // Iteración para converger a latitud exacta
+  for (let iter = 0; iter < 3; iter++) {
+    const N1 = a / Math.sqrt(1 - e*e*Math.sin(phi1)*Math.sin(phi1));
+    const T1 = Math.tan(phi1) * Math.tan(phi1);
+    const C1 = ePrime2 * Math.cos(phi1) * Math.cos(phi1);
+    const R1 = a * (1 - e*e) / Math.pow(1 - e*e*Math.sin(phi1)*Math.sin(phi1), 1.5);
+    const D = 0; // meridiano central
+    const lat_new = phi1 - (N1 * Math.tan(phi1) / R1) * (D*D/2 - (5 + 3*T1 + 10*C1 - 4*C1*C1 - 9*ePrime2) * D*D*D*D/24);
+    if (Math.abs(lat_new - phi1) < 0.0001) break;
+    phi1 = lat_new;
+  }
+  const latRad = phi1; // latitud en radianes
+
+  // PASO 2: Calcular longitud desde X (Easting) y latitud
+  const E = x - 500000;
+  
+  // Calcular el valor auxiliar mu para la longitud
+  const M_val = y / k0;
+  const mu = M_val / (a * (1 - e*e/4 - 3*e*e*e*e/64));
+  
+  const e1_lon = (1 - Math.sqrt(1 - e*e)) / (1 + Math.sqrt(1 - e*e));
+  const phi_lon = mu + (3*e1_lon/2 - 27*e1_lon*e1_lon*e1_lon/32) * Math.sin(2*mu)
+    + (21*e1_lon*e1_lon/16 - 55*e1_lon*e1_lon*e1_lon*e1_lon/32) * Math.sin(4*mu);
+  
+  const N1_lon = a / Math.sqrt(1 - e*e*Math.sin(phi_lon)*Math.sin(phi_lon));
+  const T1_lon = Math.tan(phi_lon) * Math.tan(phi_lon);
+  const C1_lon = ePrime2 * Math.cos(phi_lon) * Math.cos(phi_lon);
+  const R1_lon = a * (1 - e*e) / Math.pow(1 - e*e*Math.sin(phi_lon)*Math.sin(phi_lon), 1.5);
+  const D_lon = E / (N1_lon * k0);
+
+  let lngRad = (D_lon - (1 + 2*T1_lon + C1_lon) * D_lon*D_lon*D_lon/6) / Math.cos(phi_lon);
+  
+  // Iteración para converger a longitud exacta
+  for (let iter = 0; iter < 3; iter++) {
+    const N_iter = a / Math.sqrt(1 - e*e*Math.sin(latRad)*Math.sin(latRad));
+    const T_iter = Math.tan(latRad) * Math.tan(latRad);
+    const C_iter = ePrime2 * Math.cos(latRad) * Math.cos(latRad);
+    const M_iter = N_iter * (1 - T_iter) * (1 - T_iter) / (2 + T_iter) * (1 - (5 - T_iter + 6*C_iter) * T_iter*T_iter / 72);
+    
+    const e1_iter = (1 - Math.sqrt(1 - e*e)) / (1 + Math.sqrt(1 - e*e));
+    const phi_iter = latRad + (3*e1_iter/2 - 27*e1_iter*e1_iter*e1_iter/32) * Math.sin(2*latRad)
+      + (21*e1_iter*e1_iter/16 - 55*e1_iter*e1_iter*e1_iter*e1_iter/32) * Math.sin(4*latRad);
+    
+    const N1_iter = a / Math.sqrt(1 - e*e*Math.sin(phi_iter)*Math.sin(phi_iter));
+    const T1_iter = Math.tan(phi_iter) * Math.tan(phi_iter);
+    const C1_iter = ePrime2 * Math.cos(phi_iter) * Math.cos(phi_iter);
+    const R1_iter = a * (1 - e*e) / Math.pow(1 - e*e*Math.sin(phi_iter)*Math.sin(phi_iter), 1.5);
+    const D_iter = (lngRad - latRad * a * Math.cos(phi_iter)) / (N1_iter * k0);
+    
+    const new_lngRad = (D_iter - (1 + 2*T1_iter + C1_iter) * D_iter*D_iter*D_iter/6) / Math.cos(phi_iter);
+    if (Math.abs(new_lngRad - lngRad) < 0.0001) break;
+    lngRad = new_lngRad;
+  }
+
+  const lngDeg = lngRad * 180 / Math.PI;
+
+  console.log(`[Catastro2Gmaps] Proyección inversa: lat=${(latRad*180/Math.PI).toFixed(2)}°, lng=${lngDeg.toFixed(2)}°`);
+
+  // ── 3. Determinar huso basado en longitud ──────────────────────────────
+  //   España peninsular: entre -6° (oeste de Galicia) y +6° (este de Cataluña)
+  //   Huso 29: [-12°, -6°]  → España: [-6°, -4°]
+  //   Huso 30: [-6°, 0°]    → España completa
+  //   Huso 31: [0°, 6°]     → España completa hasta +6°
+
+  if (lngDeg >= -6 && lngDeg < 0) {
+    console.log(`[Catastro2Gmaps] Huso estimado (lng=${lngDeg.toFixed(2)}°): 30N`);
+    return '30N';
+  } else if (lngDeg >= 0 && lngDeg <= 6) {
+    console.log(`[Catastro2Gmaps] Huso estimado (lng=${lngDeg.toFixed(2)}°): 31N`);
+    return '31N';
+  } else if (lngDeg >= -6 && lngDeg < -4) {
+    console.log(`[Catastro2Gmaps] Huso estimado (lng=${lngDeg.toFixed(2)}°): 29N`);
+    return '29N';
+  } else {
+    console.warn(`[Catastro2Gmaps] Longitud fuera de rango España: ${lngDeg.toFixed(2)}°. Usando 30N.`);
+    return '30N';
+  }
+}

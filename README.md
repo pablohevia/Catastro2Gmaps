@@ -1,94 +1,60 @@
 # 🗺️ Catastro a Google Maps
 
-<div align="center">
-
-**Extensión Firefox para convertir automáticamente coordenadas del Catastro español a Google Maps**
-
-[![Versión](https://img.shields.io/badge/version-2.2.2-blue)]()
-[![Licencia](https://img.shields.io/badge/license-MIT-green)]()
-
-</div>
+Extensión para Firefox que convierte coordenadas del Catastro español a Google Maps con un clic derecho, integrando la API oficial del Catastro para máxima precisión.
 
 ---
 
-## 📋 Descripción
+## ✨ Características
 
-Esta extensión de Firefox facilita la conversión de coordenadas del **Catastro español** (Sede Electrónica del Catastro) a **Google Maps**. 
-
-### Características principales
-
-- ✅ **Conversión automática** de coordenadas UTM a latitud/longitud
-- ✅ **Detección automática** de zona UTM (husos 29N, 30N, 31N)
-- ✅ **Menú contextual** con opciones rápidas (clic derecho en el mapa)
-- ✅ **Botones** para copiar coordenadas y abrir en Google Maps/Google Earth
-- ✅ **Funcionamiento en tiempo real** al mover el cursor sobre el mapa del Catastro
+- ✅ **API del Catastro integrada**: Obtiene el huso UTM real desde la API oficial
+- ✅ **Posición exacta**: Usa el punto del clic para Google Maps
+- ✅ **Detección precisa de huso**: Consulta parcela cercana para determinar el SRS
+- ✅ **Conversión automática**: UTM → Lat/Lng con el huso correcto
+- ✅ **Menú contextual**: Opciones rápidas (clic derecho)
+- ✅ **Fallback inteligente**: Si la API falla, usa detección local
 
 ---
 
 ## 🚀 Instalación
 
-### Opción 1: Instalación Temporal (Recomendada para Desarrollo)
+### Opción 1: Instalación Temporal (Desarrollo)
 
 1. Abre Firefox y navega a `about:debugging`
-2. En el panel izquierdo, selecciona **"Este Firefox"**
+2. Selecciona **"Este Firefox"**
 3. Haz clic en **"Cargar complemento temporal..."**
-4. Selecciona el archivo `manifest.json` de este repositorio
-5. La extensión se instalará temporalmente y funcionará inmediatamente
+4. Selecciona `src/manifest.json`
+5. ¡Listo! Funciona inmediatamente
 
-### Opción 2: Instalación Permanente (Requiere configuración adicional)
+### Opción 2: Instalación Permanente (XPI)
 
-**Nota:** Firefox requiere firmar las extensiones para instalación permanente. Sigue una de estas opciones:
+1. Descarga `catastro2gmaps-v1.0.xpi`
+2. En Firefox: `about:addons` → Engranaje → "Instalar desde archivo"
+3. Selecciona el XPI
 
-#### Método A: Desactivar verificación de firma (Recomendado para desarrollo)
-
-1. Abre Firefox y navega a `about:config`
-2. Busca la entrada `xpinstall.signatures.required`
-3. Cambia su valor a `false`
-4. Confirma la advertencia de seguridad
-5. Ahora puedes instalar el XPI permanentemente desde `about:debugging`
-
-#### Método B: Instalar directamente en el perfil
-
-1. **Cierra Firefox completamente**
-2. **Renombra** el archivo `catastro2gmaps-v2.2.2.xpi` a `catastro2gmaps@pablo.local.xpi`
-3. Abre `about:support` y haz clic en **"Abrir el directorio"** de tu perfil
-4. Mueve el archivo renombrado a la carpeta `extensions/`
-5. Reinicia Firefox
-
-#### Método C: Usar Firefox Nightly/Developer Edition
-
-Estas versiones permiten instalar extensiones sin firmar por defecto:
-
-1. Descarga e instala [Firefox Nightly](https://www.mozilla.org/en-GB/firefox/nightly/)
-2. Instala el XPI desde `about:debugging`
-3. Funciona sin configuración adicional
+**Nota**: Para instalación sin firma, usa Firefox Nightly o cambia `xpinstall.signatures.required` a `false` en `about:config`.
 
 ---
 
 ## 💡 Uso
 
-### Menú Contextual (Clic Derecho)
+1. Navega a [Sede Electrónica del Catastro](https://www1.sedecatastro.gob.es/Cartografia/mapa.aspx)
+2. Haz **clic derecho** en cualquier punto del mapa
+3. Selecciona **"Abrir en Google Maps"**
 
-1. Navega a [https://www1.sedecatastro.gob.es/Cartografia/mapa.aspx](https://www1.sedecatastro.gob.es/Cartografia/mapa.aspx)
-2. Haz **clic derecho** en cualquier punto del mapa del Catastro
-3. Selecciona **"Abrir en Google Maps"** desde el menú
+### Opciones del Menú
 
-### Opciones Disponibles
+| Opción                       | Descripción                            |
+| ---------------------------- | -------------------------------------- |
+| 🗺️ **Abrir en Google Maps** | Abre la posición exacta en Google Maps |
+| 📋 **Copiar coordenadas**    | Copia "lat,lng" al portapapeles        |
+| 📋 **Copiar UTM**            | Copia coordenadas UTM al portapapeles  |
 
-| Opción                        | Descripción                                      |
-| ----------------------------- | ------------------------------------------------ |
-| 🗺️ **Abrir en Google Maps**  | Abre las coordenadas directamente en Google Maps |
-| 📋 **Copiar coordenadas**    | Copia "lat,lng" al portapapeles                  |
-| 📋 **Copiar UTM**            | Copia las coordenadas UTM al portapapeles        |
+### ¿Cómo funciona?
 
-**Nota:** El botón "Copiar UTM" solo aparece cuando la extensión está en modo de conversión automática (detecta coordenadas UTM).
-
-### Funcionamiento Automático
-
-La extensión detecta automáticamente el sistema de coordenadas actual:
-
-- **UTM (ETRS89)**: Convierte automáticamente a latitud/longitud
-- **Geográficas (ETRS89)**: Usa las coordenadas directamente
+1. **Clic derecho**: La extensión captura la posición exacta del cursor
+2. **Consulta API**: Se consulta la API del Catastro para obtener el huso UTM de la parcela más cercana
+3. **Conversión**: Se convierten las coordenadas del clic usando el huso oficial
+4. **Resultado**: Se abre Google Maps con la posición exacta
 
 ---
 
@@ -99,112 +65,53 @@ La extensión detecta automáticamente el sistema de coordenadas actual:
 ```
 Catastro2Gmaps/
 ├── src/
-│   ├── manifest.json      # Manifesto Manifest V3
-│   ├── background.js      # Service worker (orquestación)
-│   ├── content.js         # Script inyectado en el Catastro
+│   ├── manifest.json      # Manifest V3 (v1.0)
+│   ├── background.js      # Service worker (consulta API Catastro)
+│   ├── content.js         # Script inyectado (nuevo flujo)
 │   ├── popup.html         # Interfaz de usuario
 │   ├── popup.js           # Lógica del popup
 │   └── popup.css          # Estilos del popup
 ├── assets/
-│   └── icon.svg           # Iconos de la extensión (241 bytes optimizado)
-├── docs/
-│   ├── README.md          # Documentación principal
-│   ├── AGENTS.md          # Instrucciones para agentes de IA
-│   ├── INSTALACION.md     # Guía de instalación básica
-│   └── INSTALACION_PERMANENTE.md  # Guía de instalación permanente
-└── catastro2gmaps-v2.2.2.xpi  # Archivo XPI compilado
+│   ├── icon.svg           # Icono fuente (SVG)
+│   ├── icon-16x16.png    # Icono 16x16px
+│   ├── icon-32x32.png    # Icono 32x32px
+│   ├── icon-48x48.png    # Icono 48x48px
+│   ├── icon-64x64.png    # Icono 64x64px
+│   └── icon-128x128.png  # Icono 128x128px
+├── catastro2gmaps-v1.0.xpi  # Archivo XPI compilado
+├── .gitignore
+├── LICENSE               # GPL v3
+└── README.md             # Este archivo
 ```
 
-### Archivos Clave
-
-- **`manifest.json`**: Configuración de la extensión (Manifest V3)
-  
-     - Incluye `browser_specific_settings` para instalación permanente
-     - Permisos: `activeTab`, `contextMenus`, `host_permissions`
-
-- **`content.js`**: Script inyectado en el sitio del Catastro
-  
-     - Detecta coordenadas del elemento `mouse-positionGPS`
-     - Implementa detección automática de zona UTM
-     - Convierte coordenadas UTM a latitud/longitud
-
-- **`background.js`**: Service worker que orquesta acciones
-  
-     - Gestiona menús contextuales personalizados
-     - Ejecuta acciones (copiar, abrir Maps/Earth)
-
-- **`popup.html/js/css`**: Interfaz de usuario del popup
-  
-     - Muestra coordenadas actuales
-     - Botones para copiar y abrir en servicios externos
-
-### Construir el XPI
-
-El XPI ya está incluido en el repositorio (`catastro2gmaps-v2.2.2.xpi`). Para regenerarlo manualmente:
+### Empaquetar Nuevo XPI
 
 ```powershell
-# Usar Python
-python build-xpi.py
-
-# O usar PowerShell
-Compress-Archive -Path src\manifest.json,src\popup.html,src\popup.js,src\content.js,src\background.js,src\popup.css,assets\icon.svg -DestinationPath catastro2gmaps-VERSION.xpi -Force
+Compress-Archive -Path "src\manifest.json","src\popup.html","src\popup.js","src\content.js","src\background.js","src\popup.css","assets" -DestinationPath "catastro2gmaps-v1.0.xpi" -Force
 ```
-
----
-
-## 🐛 Solución de Problemas
-
-### La extensión no funciona
-
-1. **Verifica que está cargada**: Abre `about:addons` y busca "Catastro a Google Maps"
-2. **Reinicia Firefox**: Cierra y abre completamente el navegador
-3. **Verifica permisos**: Asegúrate de que el sitio del Catastro está en la lista de permisos habilitados
-4. **Actualiza el XPI**: Si usas instalación permanente, recarga la extensión desde `about:addons` → "Recargar"
-
-### Coordenadas incorrectas
-
-- Verifica que estás en el **sitio oficial** del Catastro: `https://www1.sedecatastro.gob.es/Cartografia/mapa.aspx`
-- Asegúrate de que el sitio no tenga un **modo UTM personalizado** activado
-- Relee la extensión y prueba de nuevo en un punto conocido
-
-### Instalación permanente fallida
-
-- Verifica que `xpinstall.signatures.required` esté configurado correctamente en `about:config`
-- Asegúrate de que el nombre del archivo coincida con el `gecko.id` del manifest.json
-- Intenta con Firefox Nightly si el problema persiste
 
 ---
 
 ## 📝 Historial de Versiones
 
-### v2.2.2 (Actual)
+### v1.0 (Inicial - Funcional)
 
-- ✅ Corregida detección automática de zona UTM basada en valor X
-- ✅ Corregido cálculo del meridiano central para conversión UTM
-- ✅ Agregado `browser_specific_settings` para instalación permanente
-- ✅ Optimizado icono SVG (80% reducción de tamaño)
-
-### v2.2.1
-
-- Mejoras en la detección del elemento de coordenadas
-- Corrección de errores en la conversión para huso 29
-
-### v2.2.0
-
-- Rediseño de arquitectura: Menú Nativo + Congelación de Coordenadas
-- Implementación de detección automática de zona UTM
+- ✅ Integración con API del Catastro para huso UTM
+- ✅ Nuevo flujo: posición del clic + huso de API
+- ✅ Conversión precisa de coordenadas
+- ✅ Fallback a detección local si API falla
 
 ---
 
 ## 📄 Licencia
 
-Este proyecto está licenciado bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para detalles.
+Este proyecto está licenciado bajo la **GNU General Public License v3** - ver el archivo [LICENSE](LICENSE) para detalles.
 
 ---
 
 ## 🤝 Contribuir
 
-Las contribuciones son bienvenidas. Por favor:
+Las contribuciones son bienvenidas:
 
 1. Haz un fork del repositorio
 2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
@@ -219,12 +126,3 @@ Las contribuciones son bienvenidas. Por favor:
 Para preguntas, reportes de bugs o sugerencias:
 
 - Abre un issue en el repositorio
-- Envía un correo electrónico
-
----
-
-<div align="center">
-
-**Hecho con ❤️ para facilitar el trabajo con el Catastro español**
-
-</div>
