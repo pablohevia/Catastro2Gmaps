@@ -1,4 +1,5 @@
 # 🗺️ Catastro a Google Maps
+✅ Mozilla Approved | 📦 v1.0
 
 Extensión para Firefox que convierte coordenadas del Catastro español a Google Maps con un clic derecho, integrando la API oficial del Catastro para máxima precisión.
 
@@ -15,6 +16,12 @@ Extensión para Firefox que convierte coordenadas del Catastro español a Google
 
 ---
 
+## 🌐 Disponibilidad
+
+- 📦 **Mozilla Add-ons**: [Catastro a Google Maps](https://addons.mozilla.org/addon/catastro-a-google-maps/) (Versión 1.0 - Aprobada)
+
+---
+
 ## 🚀 Instalación
 
 ### Opción 1: Instalación Temporal (Desarrollo)
@@ -25,9 +32,15 @@ Extensión para Firefox que convierte coordenadas del Catastro español a Google
 4. Selecciona `src/manifest.json`
 5. ¡Listo! Funciona inmediatamente
 
-### Opción 2: Instalación Permanente (XPI)
+### Opción 2: Desde Mozilla Add-ons (Recomendado)
 
-1. Descarga `catastro2gmaps-v1.0.xpi`
+1. Abre https://addons.mozilla.org/addon/catastro-a-google-maps/
+2. Haz clic en **"Añadir a Firefox"**
+3. Confirma la instalación cuando se solicite
+
+### Opción 3: Instalación Manual (XPI)
+
+1. Descarga el archivo XPI desde GitHub releases
 2. En Firefox: `about:addons` → Engranaje → "Instalar desde archivo"
 3. Selecciona el XPI
 
